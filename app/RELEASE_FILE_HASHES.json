@@ -1,8 +1,8 @@
 {
-  "release": "Nestrill v0.2.4",
+  "release": "Nestrill v0.2.5",
   "kind": "release",
-  "releasedAt": "2026-11-27",
-  "builtFrom": "v0.2.4-rc03 + release metadata and installer upgrade eligibility",
+  "releasedAt": "2026-12-04",
+  "builtFrom": "v0.2.5-rc02 + release metadata and installer upgrade eligibility",
   "defaultArticleFonts": "source=Noto Sans JP Medium/400, title=Noto Sans JP Medium/500, excerpt=Noto Sans JP/400",
   "defaultAiModel": "gemma4:e4b-it-qat (only if no stored model configuration)",
   "exclusionPlaceholder": "none",
@@ -42,11 +42,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "8ca4e36f745fbaf80ee377c81e0b2439e8dbf78c03dfc6d934ecb4dc7c8b2f45"
+      "sha256": "5350f4038185decc61c1c675f322c343b0ffdb4b812004229ec7f58f0befb238"
     },
     {
       "path": "RELEASE_NOTES.md",
-      "sha256": "ab23fbaea95780dcbbf94c9c4ce988a3dc0459153b744dedfc64811c66eb1555"
+      "sha256": "b49bbd381db70b60d233754f639fd0ba0a330ba6721d024db69db7020ae27a70"
     },
     {
       "path": "Remove-Nestrill-Shortcuts.cmd",
@@ -58,7 +58,7 @@
     },
     {
       "path": "SETUP_WINDOWS.md",
-      "sha256": "f261d4c2bfd9ff4b5acd20934ba7f1e8773f735e71d0fdc3b09c13ea5dfc841a"
+      "sha256": "58387cffe304499b15bc9bad43d2b714fcad3a5a6b041ae546680a9e7ac21cc8"
     },
     {
       "path": "Show-Nestrill-Autostart-Status.cmd",
@@ -154,11 +154,11 @@
     },
     {
       "path": "ai-news-preview.js",
-      "sha256": "b698f067540d9a2651a9d1494953230396da021f314290e86ad1612c84d73434"
+      "sha256": "ee882696fb1ef66b56cb4918071f6355737acc57f713d9526f041ecdb4fb2418"
     },
     {
       "path": "ai-open.js",
-      "sha256": "0bf46101b6a8efe331b302e3701eba062d89b0833a9e257b38413491fe5ee8c1"
+      "sha256": "0438609196ac5630abe3fe1ac0c12af05fe1fa5722be6a65000df8240fa58d59"
     },
     {
       "path": "ai-random.js",
@@ -174,7 +174,7 @@
     },
     {
       "path": "ai-source-feedback.js",
-      "sha256": "00d5c2ff9f6adc0c040ea88bd5490f050efd121e3168a845bfa2a31e4582d1fe"
+      "sha256": "15410e05014b8104d3c05588f77d095edc63a4f055793c9632a32b4fe5f4517d"
     },
     {
       "path": "ai-source-quality.js",
@@ -222,7 +222,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "80703fe6003c0e833cbab9e420f03016ea12e26a2d13f955977ef91e97ef074c"
+      "sha256": "bf95322b1562578991200f89d434c20418a6c5d29ebb49144c998c4df77340ec"
     },
     {
       "path": "public/bird.svg",
@@ -246,7 +246,7 @@
     },
     {
       "path": "public/style.css",
-      "sha256": "fb70fe143f23a3a079a6a52208229ddea0e279cb6683a634681e7c09e55a055c"
+      "sha256": "d4940c4ef7aec7a37cf60eb18e88ee813d9e7f38eb9b5b1e7ac2335445fdfde8"
     },
     {
       "path": "public/uxclean-motion.js",
@@ -258,7 +258,11 @@
     },
     {
       "path": "rss-hide-rules.js",
-      "sha256": "3c58c6069824f6f9bf6c14a247d0385b10f18ad54f34639af9cc7b3b97451bc7"
+      "sha256": "ce70a3fb04bf3e83bc344ca5b0ccc94e75161e7b166f9725f4abf8b9971b040a"
+    },
+    {
+      "path": "safe-rule-regex.js",
+      "sha256": "6ab860b20e47b41b6962dea9b27bf17382926be7db391fd69af060b0bb034bcc"
     },
     {
       "path": "scripts/List-Fonts.ps1",
@@ -278,7 +282,7 @@
     },
     {
       "path": "scripts/Nestrill-Installer.ps1",
-      "sha256": "49e9c42627e28b8055f2e3a920bc0b9bc4065a9f8d8201eb15c6f0cc4676b2b5"
+      "sha256": "ee9f754e93c437ba1916ff87c8055ef16e8878e89b876ae8225088fd3ccfffbb"
     },
     {
       "path": "scripts/Nestrill-Mobile-All.ps1",
@@ -310,7 +314,7 @@
     },
     {
       "path": "server.js",
-      "sha256": "5f3e097f042cb417dd1911952dfc120ea0498c878d3ad024aca800832c9134c4"
+      "sha256": "b4bbe6447fd6ad0aaa93c0ed22fb8b9ad60c35e7dbe255269a1f19962ae37e7c"
     },
     {
       "path": "youtube-source.js",

@@ -3,6 +3,7 @@
 // AI interest ratings. Only exact user-confirmed publisher hosts are blocked.
 // No network request and no assumption that RSS publisher metadata is verified.
 const {hostOf}=require('./ai-source-quality');
+const regex=require('./safe-rule-regex');
 function create({db}){
  db.exec(`CREATE TABLE IF NOT EXISTS ai_article_quality_reports(
   profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -35,6 +36,7 @@ function create({db}){
  // Do not accept query/fragment rules or guess a publisher URL from Google RSS.
  function normalizeRule(value){
   const raw=String(value||'').trim();
+  if(regex.SCOPE_PREFIX.test(raw)){regex.parseScope(raw);return raw;}
   if(!raw||raw.length>480||/[\\\s?#]/u.test(raw))return '';
   const explicit=/^[a-z][a-z0-9+.-]*:\/\//i.test(raw);
   if(explicit&&!/^https?:\/\//i.test(raw))return '';
@@ -59,10 +61,13 @@ function create({db}){
    return u.pathname.replace(/%[0-9a-f]{2}/gi,s=>s.toUpperCase());
   }catch{return ''}
  }
+ const compiled=new Map();
+ function cachedScope(rule){if(!regex.SCOPE_PREFIX.test(rule))return null;if(!compiled.has(rule)){if(compiled.size>=500)compiled.clear();compiled.set(rule,regex.parseScope(rule))}return compiled.get(rule)}
  function matchRules(rules,host,url){
   if(!host)return false;
   const path=pathOf(url,host);
   return rules.some(rule=>{
+   const re=cachedScope(rule);if(re)return regex.scopeMatch(re,host,path);
    if(rule===host)return true;
    if(!rule.startsWith(host+'/'))return false;
    // A URL without a confirmed matching publisher host/path MUST NOT be
@@ -100,6 +105,7 @@ function create({db}){
  function report(pid,x){
   if(!x||typeof x!=='object'||Array.isArray(x))throw Error('報告形式が不正です');
   const action=String(x.action||'');
+  if(action==='preview_source'){const rule=normalizeRule(x.host);if(!rule)throw Error('除外条件が不正です');return regex.preview(db,pid,a=>matchRules([rule],normalizeHost(hostOf(a.url)),a.url));}
   if(action==='unblock'){
    const host=normalizeRule(x.host);
    if(!host)throw Error('情報源が不正です');

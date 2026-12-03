@@ -1670,7 +1670,7 @@ function mountRandomDiscovery(root){
  const imageSetting=elt('label','condition-image-setting');
  const imageCheck=elt('input');imageCheck.type='checkbox';imageCheck.checked=conditionImageFetchEnabled;
  imageCheck.onchange=()=>{conditionImageFetchEnabled=imageCheck.checked;syncDisplay();refresh()};
- const imageHelp=elt('span','','記事画像を元サイトから取得（初期OFF）');
+ const imageHelp=elt('span','','取得済みの記事画像を表示（初期OFF・元サイトからの追加取得は停止中）');
  imageSetting.append(imageCheck,imageHelp);displayRow.append(imageSetting);
  const previewStatsLine=elt('span','condition-image-progress');displayRow.append(previewStatsLine);
  const previewDiagnostic=elt('details','condition-image-diagnostic');
@@ -1755,8 +1755,8 @@ function mountRandomDiscovery(root){
  }
  function syncDisplay(){
   for(const b of displayButtons){b.classList.toggle('active',b.dataset.display===conditionDisplayMode);b.setAttribute('aria-pressed',String(b.dataset.display===conditionDisplayMode))}
-  imageSetting.hidden=conditionDisplayMode!=='cards';previewStatsLine.hidden=conditionDisplayMode!=='cards'||!conditionImageFetchEnabled;
-  previewDiagnostic.hidden=conditionDisplayMode!=='cards'||!conditionImageFetchEnabled;
+  imageSetting.hidden=conditionDisplayMode!=='cards';previewStatsLine.hidden=true;
+  previewDiagnostic.hidden=true;
  }
  function previewIsNearby(row){
   if(!row.isConnected)return false;
@@ -1948,7 +1948,7 @@ function mountRandomDiscovery(root){
    catch(e){if(active())err(e)}finally{if(active())liked.disabled=false}
   },false);liked.dataset.liked=item.liked?'1':'0';liked.classList.add('condition-trial-like');
   row.append(content,liked);results.append(row);
-  if(img&&conditionImageFetchEnabled&&!item.thumbnail)observePreview(item,row,img,excerptContainer||content);
+  // RC02: missing images retain the favicon; no automatic original-URL lookup.
  }
  async function fetchMore(){
   if(!active()||!moreAvailable)return;
@@ -2435,22 +2435,38 @@ function renderAiPreview(data){
 // Removing a source restriction never clears article reports or RSS subscriptions.
 
 // Edits publisher exclusions only, never topic interests, article reports or RSS feeds.
+function formatRulePreview(data){return `一致 ${data.count}件 / 保存済みRSS記事 ${data.checked}件${data.limited?'（途中まで：'+(data.reason==='time'?'時間上限':'最大2万件')+'）':''}。入力中の条件単独で照合（既存ルールは未適用）。`+(data.samples?.length?'\n例：\n'+data.samples.map(x=>'・'+x.title).join('\n'):'')}
+function addRegexScopeHelp(root){root.append(elt('p','help','正規表現は任意です。ドメインの例：(^|\\.)example\\.com$ ／ ドメイン＋URLパスの例：^example\\.com/ranking/ 。パスは確認できる場合のみ照合。120文字まで、先読み・後読み・後方参照・フラグ指定は非対応。'))}
+function createRuleScope(input,initial=''){
+ const select=elt('select','rule-scope-mode');select.setAttribute('aria-label','サイト条件の指定方法');
+ [['','通常指定'],['host','正規表現：ドメイン'],['path','正規表現：ドメイン＋URLパス']].forEach(([value,label])=>select.append(new Option(label,value)));
+ const sync=()=>{input.placeholder=select.value==='host'?'(^|\\.)example\\.com$':select.value==='path'?'^example\\.com/ranking/':'example.com または example.com/sub1/';input.maxLength=select.value?120:480;};
+ const set=value=>{const m=/^regex:(host|path):/.exec(value||'');select.value=m?m[1]:'';input.value=m?value.slice(m[0].length):value||'';sync()};
+ select.addEventListener('change',sync);set(initial);
+ return {select,set,read:()=>select.value?'regex:'+select.value+':'+input.value:input.value.trim()};
+}
 function aiSourceAddRow(reload,status,current){
  const row=elt('div','ai-source-domain-add');
  const input=elt('input','ai-source-domain-input');input.type='text';input.placeholder='例：example.com/sub1/（全体なら example.com）';
  input.setAttribute('aria-label','除外するドメインまたはURLパス');input.autocomplete='off';input.spellcheck=false;
+ const scope=createRuleScope(input);
  const add=action('除外対象を追加',async()=>{
   if(!current())return;
   add.disabled=true;
   try{
-   await post('/api/ai/source-feedback',{action:'add_source',host:input.value.trim()});
+   await post('/api/ai/source-feedback',{action:'add_source',host:scope.read()});
    if(!current())return;
-   input.value='';await reload();
+   scope.set('');await reload();
   }catch(e){if(current())status.textContent='追加できません：'+e.message}
   finally{add.disabled=false}
  },false);
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add.click()}});
- row.append(input,add);return row;
+ const test=action('一致テスト',async()=>{
+  if(!current())return;test.disabled=true;
+  try{const data=await post('/api/ai/source-feedback',{action:'preview_source',host:scope.read()});if(current())status.textContent=formatRulePreview(data)}
+  catch(e){if(current())status.textContent='テストできません：'+e.message}finally{test.disabled=false}
+ },false);
+ status.style.whiteSpace='pre-line';row.append(scope.select,input,add,test);return row;
 }
 function renderAiSourceDomainRows(list,blocked,reload,status,current){
  list.replaceChildren();
@@ -2462,9 +2478,10 @@ function renderAiSourceDomainRows(list,blocked,reload,status,current){
    if(!current())return;
    const input=elt('input','ai-source-domain-input');input.type='text';input.value=source.host;
    input.setAttribute('aria-label',source.host+' の編集');input.autocomplete='off';input.spellcheck=false;
+   const scope=createRuleScope(input,source.host);
    const save=action('変更を保存',async()=>{
     if(!current())return;
-    const newHost=input.value.trim();
+    const newHost=scope.read();
     if(newHost!==source.host&&!confirm('除外対象を変更しますか？\n'+source.host+' → '+newHost+'\n\n変更前の指定は解除されます。'))return;
     save.disabled=true;
     try{await post('/api/ai/source-feedback',{action:'rename_source',host:source.host,newHost});if(current())await reload()}
@@ -2472,7 +2489,8 @@ function renderAiSourceDomainRows(list,blocked,reload,status,current){
    },false);
    const cancel=action('キャンセル',()=>{if(current())reload()},false);
    input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save.click()}else if(e.key==='Escape'){e.preventDefault();cancel.click()}});
-   line.replaceChildren(input,save,cancel);line.classList.add('ai-source-editing');input.focus();input.select();
+   const test=action('一致テスト',async()=>{if(!current())return;test.disabled=true;try{const data=await post('/api/ai/source-feedback',{action:'preview_source',host:scope.read()});if(current())status.textContent=formatRulePreview(data)}catch(e){if(current())status.textContent='テストできません：'+e.message}finally{test.disabled=false}},false);
+   line.replaceChildren(scope.select,input,save,cancel,test);line.classList.add('ai-source-editing');input.focus();input.select();
   },false);
   const remove=action('除外を解除',async()=>{
    if(!current()||!confirm('次の除外対象を解除しますか？\n'+source.host+'\n\n次回の推薦・探索で再び候補になる可能性があります。'))return;
@@ -2555,7 +2573,7 @@ function openAiSourceExclusionManager(onBack){
  const resultCount=elt('p','help ai-source-filter-count','');
  let blockedCache=[];
  const search=aiSourceSearchInput('除外サイト・URLパスを検索','サイト・URLパスを絞り込む',paint);
- root.append(status);
+ addRegexScopeHelp(root);root.append(status);
  const controls=elt('div','form-actions');
  controls.append(action('戻る',()=>{if(typeof onBack==='function')onBack();else closeDialog()},false));
  const current=()=>pid===state.profileId&&token===state.secretToken&&$('dialog-body').contains(root);
@@ -3298,6 +3316,7 @@ async function renderAiInterestSettings(root){
  const domainSearch=aiSourceSearchInput('除外サイト・URLパスを検索','ドメイン・URLパスで検索',paintSourceLists);
  const reportSearch=aiSourceSearchInput('除外記事を検索','記事名・報告理由で検索',paintSourceLists);
  const currentBlocked=()=>pid===state.profileId&&token===state.secretToken&&root.isConnected;
+ addRegexScopeHelp(blockedSection);
  blockedSection.append(blockedStatus,aiSourceAddRow(reloadBlocked,blockedStatus,currentBlocked),domainSearch,blockedCount,makeAiSourceScrollBox(blockedList));
  reportsSection.append(reportSearch,reportsCount,makeAiSourceScrollBox(reportsList));
  root.append(blockedSection,reportsSection);
@@ -3582,7 +3601,9 @@ function renderRssHideRulesSettings(root){
  const hideSection=persistentSettingsAccordion('rss-hide-rules-section','記事の非表示ルール（RSS・AIセレクト共通）',false,'ai-managed-details ai-exclusions-section');
  hideSection.append(elt('p','help','RSS一覧とAIセレクトに共通適用します。対象はドメイン全体（example.com）またはその下位ディレクトリ（https://example.com/sub1/）で指定できます。空欄ならすべての掲載元が対象です。AIセレクトのGoogleニュース経由記事は、掲載元ドメインは照合できますが、元記事のURLパスが不明な場合はディレクトリ指定を適用できません。記事や履歴は削除されません。追加・編集・削除はその場で保存されます。「タイトルに含む」で2語を指定する場合は、半角ダブルクォートで囲んで "A"+"B"（両方含む）、または "A"or"B"（どちらか含む）と入力してください。複数のルール同士は従来どおりOR条件です。'));
  const hideDomain=elt('input');hideDomain.placeholder='example.com または https://example.com/sub1/';hideDomain.maxLength=480;
- const hideMode=elt('select');[['contains','タイトルに含む'],['exact','タイトルと完全一致'],['all','このドメインの全記事']].forEach(([v,t])=>hideMode.append(new Option(t,v)));
+ const hideScope=createRuleScope(hideDomain);
+ const hideMode=elt('select');[['contains','タイトルに含む'],['exact','タイトルと完全一致'],['regex','タイトルの正規表現'],['all','このドメインの全記事']].forEach(([v,t])=>hideMode.append(new Option(t,v)));
+ addRegexScopeHelp(hideSection);hideSection.append(elt('p','help','タイトルの正規表現は大文字・小文字を区別しません。例：^【PR】、セール|特価|値下げ。通常指定・AND・ORは従来どおりです。'));
  const hideTitle=elt('input');hideTitle.maxLength=255;
  const syncHideMode=()=>{hideTitle.disabled=hideMode.value==='all';if(hideTitle.disabled)hideTitle.value=''};
  hideMode.addEventListener('change',syncHideMode);syncHideMode();
@@ -3591,13 +3612,13 @@ function renderRssHideRulesSettings(root){
  let editingRuleId=null;
  let saveHideButton=null,cancelEditButton=null;
  function clearHideEdit(){
-  editingRuleId=null;hideDomain.value='';hideMode.value='contains';hideTitle.value='';syncHideMode();
+  editingRuleId=null;hideScope.set('');hideMode.value='contains';hideTitle.value='';syncHideMode();
   if(saveHideButton)saveHideButton.textContent='非表示ルールを追加';
   if(cancelEditButton)cancelEditButton.hidden=true;
  }
  function beginHideEdit(r){
   if(!hideAlive())return;
-  editingRuleId=r.id;hideDomain.value=r.domain||'';hideMode.value=r.titleMode;syncHideMode();
+  editingRuleId=r.id;hideScope.set(r.domain||'');hideMode.value=r.titleMode;syncHideMode();
   hideTitle.value=r.titleMode==='all'?'':r.titleText2?JSON.stringify(r.titleText)+(r.titleOperator==='or'?'or':'+')+JSON.stringify(r.titleText2):r.titleText;
   saveHideButton.textContent='変更を保存';cancelEditButton.hidden=false;
   hideStatus.textContent='ルール #'+r.id+' を編集中です。変更後「変更を保存」を押してください。';
@@ -3609,7 +3630,7 @@ function renderRssHideRulesSettings(root){
   hideList.replaceChildren();if(!rules.length){hideList.append(elt('p','help','登録されたルールはありません。'));return}
   for(const r of rules){
    const line=elt('div','rss-hide-rule-row');
-   const titleLabel=r.titleMode==='all'?'全記事':r.titleMode==='exact'?'完全一致：「'+r.titleText+'」':r.titleText2?'含む：'+JSON.stringify(r.titleText)+(r.titleOperator==='or'?'or':'+')+JSON.stringify(r.titleText2):'含む：「'+r.titleText+'」';
+   const titleLabel=r.titleMode==='all'?'全記事':r.titleMode==='exact'?'完全一致：「'+r.titleText+'」':r.titleMode==='regex'?'正規表現：'+r.titleText:r.titleText2?'含む：'+JSON.stringify(r.titleText)+(r.titleOperator==='or'?'or':'+')+JSON.stringify(r.titleText2):'含む：「'+r.titleText+'」';
    const label=(r.domain||'すべての掲載元')+' ／ '+titleLabel;
    const desc=elt('span','',label);desc.title=label;
    const edit=action('編集',()=>beginHideEdit(r),false);
@@ -3630,7 +3651,7 @@ function renderRssHideRulesSettings(root){
  const addHide=action('非表示ルールを追加',async()=>{
   if(!hideAlive())return;
   const wasEditing=editingRuleId!==null;
-  const payload={domain:hideDomain.value.trim(),titleMode:hideMode.value,titleExpression:hideMode.value==='all'?'':hideTitle.value};
+  const payload={domain:hideScope.read(),titleMode:hideMode.value,titleExpression:hideMode.value==='all'?'':hideTitle.value};
   if(wasEditing)payload.id=editingRuleId;
   addHide.disabled=true;cancelEditButton.disabled=true;
   try{
@@ -3645,8 +3666,12 @@ function renderRssHideRulesSettings(root){
  saveHideButton=addHide;
  cancelEditButton=action('編集をキャンセル',()=>{clearHideEdit();hideStatus.textContent='編集をキャンセルしました。';},false);
  cancelEditButton.hidden=true;
- const hideActions=elt('div','rss-hide-edit-actions');hideActions.append(addHide,cancelEditButton);
- const hideInputs=elt('div','rss-hide-inputs');hideInputs.append(field('対象ドメイン・URLパス（任意）',hideDomain),field('タイトル条件',hideMode),field('語句・タイトル（2語は半角ダブルクォートで指定："A"+"B" ／ "A"or"B"）',hideTitle),hideActions);
+ const hideTest=action('一致テスト',async()=>{if(!hideAlive())return;hideTest.disabled=true;try{
+ const data=await post('/api/rss/hide-rules/preview',{domain:hideScope.read(),titleMode:hideMode.value,titleExpression:hideMode.value==='all'?'':hideTitle.value});if(hideAlive())hideStatus.textContent=formatRulePreview(data);
+ }catch(e){if(hideAlive())hideStatus.textContent='テストできません：'+e.message}finally{hideTest.disabled=false}},false);
+ hideStatus.style.whiteSpace='pre-line';
+ const hideActions=elt('div','rss-hide-edit-actions');hideActions.append(addHide,hideTest,cancelEditButton);
+ const hideInputs=elt('div','rss-hide-inputs');const scopeField=elt('div','rule-scope-field');scopeField.append(hideScope.select,hideDomain);hideInputs.append(field('対象ドメイン・URLパス（任意）',scopeField),field('タイトル条件',hideMode),field('語句・タイトル（2語は半角ダブルクォートで指定："A"+"B" ／ "A"or"B"）',hideTitle),hideActions);
  hideSection.append(hideInputs,hideStatus,hideList);root.append(hideSection);
  api('/api/rss/hide-rules').then(data=>{if(hideAlive()){paintHideRules(data.rules);hideStatus.textContent='登録済み：'+data.rules.length+'件';}}).catch(e=>{if(hideAlive())hideStatus.textContent='読み込みエラー：'+e.message});
 

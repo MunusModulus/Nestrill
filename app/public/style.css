@@ -843,3 +843,8 @@ button.secondary-button.discovery-run:focus-visible{outline:2px solid var(--acce
 #sidebar #nav-unread .nav-symbol::before,
 #sidebar #nav-starred .nav-symbol::before{top:calc(50% - 1px)}
 #sidebar #ai-rss .nav-symbol::before{top:50%}
+
+/* v0.2.5: optional regex scope selector in existing rule editors. */
+.rule-scope-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rule-scope-mode{font:inherit;min-width:0;max-width:100%}
+.ai-source-domain-add .rule-scope-mode,.ai-source-editing .rule-scope-mode{flex:0 1 auto}

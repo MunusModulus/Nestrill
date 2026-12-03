@@ -9,7 +9,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $script:AppId = 'MunusModulus.Nestrill.Setup.v1'
-$script:Release = '0.2.4'
+$script:Release = '0.2.5'
 $script:ManifestName = '.nestrill-install-manifest.json'
 $script:RegPath = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\MunusModulus.Nestrill'
 $script:PsExe = Join-Path $PSHOME 'powershell.exe'
@@ -443,7 +443,7 @@ function DoInstall([string]$root, [bool]$desktopEnabled) {
       throw '導入先が空ではなく、Nestrillインストーラーによる管理対象でもありません。別の空フォルダを指定してください。'
     }
     if ($existing -and ($existing.state -ne 'installed' -or
-        ([string]$existing.version -notin @('0.2.0','0.2.1','0.2.2','0.2.3-rc01','0.2.3-rc02','0.2.3-rc03','0.2.3-rc04','0.2.3-rc05','0.2.3-rc06','0.2.3-rc07','0.2.3-rc08','0.2.3','0.2.4-rc01','0.2.4-rc02','0.2.4-rc03','0.2.4')))) {
+        ([string]$existing.version -notin @('0.2.0','0.2.1','0.2.2','0.2.3-rc01','0.2.3-rc02','0.2.3-rc03','0.2.3-rc04','0.2.3-rc05','0.2.3-rc06','0.2.3-rc07','0.2.3-rc08','0.2.3','0.2.4-rc01','0.2.4-rc02','0.2.4-rc03','0.2.4','0.2.5-rc01','0.2.5-rc02','0.2.5')))) {
       throw 'インストール記録の状態または版が想定外です。更新しません。'
     }
   }

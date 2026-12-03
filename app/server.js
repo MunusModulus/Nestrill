@@ -1116,6 +1116,9 @@ if(route==='/api/source-accounts'&&req.method==='POST'){
    return json(res,200,aiRecommend.putInterests(profileId(req),x.text,x.scope===undefined?'rss':x.scope));
   }catch(e){return fail(res,e.message||'関心リストを保存できません',400)}
  }
+ if(route==='/api/rss/hide-rules/preview'&&req.method==='POST'){
+  try{const x=JSON.parse((await body(req,4096)).toString('utf8'));return json(res,200,rssHide.preview(profileId(req),x));}catch(e){return fail(res,e.message,400)}
+ }
  if(route==='/api/rss/hide-rules'&&req.method==='GET')return json(res,200,rssHide.list(profileId(req)));
  if(route==='/api/rss/hide-rules'&&req.method==='POST'){
   try{const x=JSON.parse((await body(req,4096)).toString('utf8'));

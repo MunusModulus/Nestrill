@@ -2,7 +2,7 @@
 // Trial05. Optional, bounded article-page metadata lookup for CONDITIONAL
 // discovery only. Never runs during RSS refresh, recommendation ranking, or
 // when the user has disabled article-image retrieval. Google-news links must
-// first be resolved by ai-open's existing checked background prefetcher.
+// first be resolved by ai-open; RC02 returns unavailable without network I/O.
 const https=require('node:https');
 const dns=require('node:dns');
 const net=require('node:net');
